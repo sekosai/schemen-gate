@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools==84.0.0", "wheel==0.47.0"]
+requires = ["setuptools==84.2.1", "wheel==0.48.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -13,7 +13,7 @@ requires-python = ">=3.11"
 dependencies = [
     "anyio>=4.14.2,<5",
     "cryptography>=50,<52",
-    "httpx>=0.28,<0.29",
+    "httpx>=0.28,<0.30",
     "fastapi>=0.139,<1",
     "uvicorn>=0.52.4,<1",
 ]
