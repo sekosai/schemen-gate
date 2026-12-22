@@ -2,7 +2,7 @@
 # Upgrade intentionally and record a new artifact when changing this lock.
 # scripts/setup.sh installs the enclosing Gate checkout by its absolute path.
 torch==2.13.0
-transformers==5.10.1
+transformers==5.25.0
 datasets==5.0.1
 numpy==2.4.6
 scipy==1.17.1
