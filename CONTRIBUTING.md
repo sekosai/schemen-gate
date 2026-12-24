@@ -23,6 +23,25 @@ intended changes before committing; rerun the commands after any further edit.
 Review the manifest diff along with the source diff. CI verifies the manifest;
 it never regenerates or silently accepts changed hashes.
 
+Dependabot does not update the manifest, so every Dependabot pull request fails
+`hygiene` and skips the jobs that depend on it. Those skipped jobs are untested,
+not passing. Before merging one, review its diff, then refresh the manifest on
+its branch and wait for the full CI run:
+
+```bash
+gh pr checkout <number>
+python scripts/release_manifest.py --write
+git add RELEASE_MANIFEST.sha256
+git commit -m "release: refresh tracked-tree manifest"
+git push
+```
+
+The release tests also pin the commit of each action that builds the proofs or
+attests a release. When a pull request changes one of those, confirm that the
+new commit is the upstream release tag, then update the pin in
+`tests/test_release_hygiene.py` or `tests/test_release_supply_chain.py` before
+you refresh the manifest.
+
 The `hygiene` CI job runs before the test, build, research, and release-contract
 jobs. Repository administrators must require passing CI checks on `main` and
 require pull requests so a failed push cannot become the public default branch.

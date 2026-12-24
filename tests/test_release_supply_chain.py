@@ -169,9 +169,9 @@ def test_ci_attestation_authority_is_tag_only_and_release_gated() -> None:
     assert "github-token: ${{ github.token }}" in attest_job
     assert "repository: ${{ github.repository }}" in attest_job
     assert "run-id: ${{ github.event.workflow_run.id }}" in attest_job
-    assert "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c" in attest_job
+    assert "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333" in attest_job
     assert attest_job.index("actions/download-artifact@") < attest_job.index("actions/attest@")
-    assert attest_job.count("actions/attest@508db95dd578ae2727ebd6217d5ba78e4fbda05d") == 2
+    assert attest_job.count("actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6") == 2
     assert "dist/schemen_gate-1.0.4-py3-none-any.whl" in attest_job
     assert "dist/schemen_gate-1.0.4.tar.gz" in attest_job
     assert "subject-path: dist/*" not in attest_job
