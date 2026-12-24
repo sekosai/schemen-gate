@@ -6,59 +6,56 @@ Authors: Ryan R
 import GateSecurity
 
 /-!
-# AttentionLeakage — Dot-Product Contamination Bounds
+# AttentionLeakage — Perturbation Algebra of the Dot-Product Score
 
-Mechanized proofs that any non-zero perturbation to attention
-projection weights produces non-zero cross-tenant signal through
-the dot-product attention mechanism QK^T.
-
-These results formalize the structural mechanism behind the
-commingling premium: the dot product sums over ALL dimensions,
-making tenant-specific perturbations to any dimension visible
-to all co-tenants.  The contamination is algebraically certain
-for any non-trivial LoRA, and its magnitude at each dimension
-is exactly |Δq_j| · |k_j| — the pointwise form of the
-Cauchy-Schwarz bound.
+Local algebra for one unnormalized attention score `∑ j, q j * k j`
+under a perturbation of the query or key.  "Contamination" in the
+historical theorem names means only this score change.  It is not a
+statement that one tenant's data reaches another tenant.
 
 ## Statement of Results
 
-**Theorem (Perturbation Decomposition).**  The change in the
-j-th attention score contribution under perturbation
-(q ↦ q+Δq, k ↦ k+Δk) decomposes exactly:
+**Perturbation decomposition.**  The change in the j-th score
+contribution under (q ↦ q+Δq, k ↦ k+Δk) is exactly
   Δscore_j = Δq_j · k_j + q_j · Δk_j + Δq_j · Δk_j
 
-**Theorem (Contamination Unavoidable).**  For any non-zero
-perturbation Δq, there exists a key vector such that the
-attention score changes.  Contamination is structurally
-guaranteed for Δq ≠ 0.
+**Score-change witness** (`contamination_unavoidable`).  For any
+Δq ≠ 0 there EXISTS a real key vector whose complete score changes.
+The witness k = Δq is chosen from all of ℝⁿ.
 
-**Theorem (Contamination Magnitude).**  The absolute
-contamination at dimension j satisfies:
-  |Δq_j · k_j| = |Δq_j| · |k_j|
-Equality always holds — the pointwise bound is tight.
-Maximum contamination occurs when Δq and k are collinear.
+**Coordinate magnitude.**  |Δq_j · k_j| = |Δq_j| · |k_j|.
 
-**Theorem (Mask Eliminates Contamination).**  A gate mask
-zeroing dimension j eliminates that dimension's contamination
-contribution exactly.  This is why CDP works on FFN layers.
+**Masking.**  A mask that is zero at j removes the j-th contribution
+for every key; a mask that is one at j leaves it unchanged.  A query
+masked to one regime of a valid partition therefore receives no
+contribution from another regime's coordinates.
 
-**Theorem (Residual Contamination Under Partial Mask).**
-Masking a proper subset of dimensions eliminates only those
-dimensions' contributions.  The unmasked dimensions' cross-
-tenant signal flows through unchanged — the structural reason
-attention cannot be partitioned by tenant.
+**Coordinate sensitivity.**  (Δq_j · k_j)² = Δq_j² · k_j².
 
-**Theorem (Non-Partitionability).**  For any dimension j,
-there exist q and k where dimension j's contribution is
-non-zero.  No proper subset of dimensions can faithfully
-replace the full dot product for all inputs.
+## What these results do not establish
 
-**Theorem (Fisher Sensitivity, Structural Form).**  The
-change in attention score is a bilinear form in the
-perturbation and the input.  The quadratic form Δq_j² · F_j
-(where F_j = k_j² is the j-th Fisher coordinate) gives
-the squared sensitivity — the worst-case perturbation
-aligns with the largest F_j.
+The step from a score change to an observable cross-tenant effect
+needs premises that are not formalized here:
+
+1. *Cancellation.*  A non-zero coordinate change does not imply a
+   non-zero total: §3 checks a perturbation and key for which every
+   coordinate changes and the sum does not.
+2. *Reachable keys.*  The witness is an arbitrary real vector.  No
+   theorem shows that a trained key projection produces it, or how
+   often a perturbed score changes on real inputs.
+3. *Softmax invariance.*  Equal shifts of every score leave the
+   attention weights unchanged, also checked in §3.
+4. *Propagation.*  Nothing here follows a score change through the
+   value projection, later layers, or decoding to an output.
+5. *Exposure.*  A perturbation reaches another tenant only if routing,
+   batching, caching, or shared training applies it to that tenant's
+   request.  A correctly routed private adapter does not do so.
+
+These are results about coordinates inside one dense head.  They do
+not show that attention cannot be separated by regime: complete
+per-regime attention state is a different construction and is outside
+this module.  Whether an effect occurs in a given model is an
+empirical question for the experiments.
 
 ## Axioms
 
@@ -102,8 +99,8 @@ def attnContrib {n : ℕ} (q k : Vec n) (j : Fin n) : ℝ :=
     The change in the j-th attention score contribution under
     perturbation (q ↦ q+Δq, k ↦ k+Δk) decomposes as:
       Δscore_j = Δq_j · k_j + q_j · Δk_j + Δq_j · Δk_j
-    The first two terms are the cross-tenant signal (first order).
-    The third is the interaction (second order, typically small). -/
+    The first two terms are first order in the perturbation; the
+    third is the second-order interaction. -/
 theorem perturbation_decomp {n : ℕ}
     (q dq k dk : Vec n) (j : Fin n) :
     attnContrib (fun i => q i + dq i) (fun i => k i + dk i) j
@@ -113,10 +110,8 @@ theorem perturbation_decomp {n : ℕ}
   ring
 
 /-- **Theorem (Query-Only Perturbation).**
-    When only the query projection is perturbed (the typical
-    single-adapter LoRA case), the score change at dimension j
-    is exactly Δq_j · k_j — the first-order cross-tenant signal
-    with zero interaction term. -/
+    When only the query is perturbed, the score change at
+    dimension j is exactly Δq_j · k_j, with no interaction term. -/
 theorem query_perturbation {n : ℕ}
     (q dq k : Vec n) (j : Fin n) :
     attnContrib (fun i => q i + dq i) k j - attnContrib q k j
@@ -134,75 +129,95 @@ theorem key_perturbation {n : ℕ}
 
 
 -- ════════════════════════════════════════════════════════════
--- §3. NON-TRIVIAL CONTAMINATION
+-- §3. SCORE-CHANGE WITNESSES AND THEIR LIMITS
 --
--- Any non-zero LoRA perturbation produces measurable signal.
--- Leakage existence is algebraically certain, not stochastic.
+-- A non-zero perturbation changes the score for SOME real key.
+-- The two examples at the end check why that existence result
+-- does not imply an observable change for a given key.
 -- ════════════════════════════════════════════════════════════
 
-/-- **Theorem (Contamination Witness).**
+/-- **Theorem (Coordinate Witness).**
     If the perturbation is non-zero at dimension j, the key
-    value k_j = 1 produces a non-zero score change.  The
-    witness is constructive: we exhibit the contaminating input. -/
+    value k_j = 1 produces a non-zero change in that
+    dimension's contribution. -/
 theorem contamination_witness {n : ℕ}
     (dq : Vec n) (j : Fin n) (hdq : dq j ≠ 0) :
     dq j * (1 : ℝ) ≠ 0 := by
   rwa [mul_one]
 
-/-- **Theorem (Contamination Unavoidable).**
-    A non-zero perturbation vector (∃ j, Δq_j ≠ 0) always has
-    at least one dimension where the score changes for some key.
-    There is no non-trivial LoRA that avoids contamination. -/
+/-- **Theorem (Score-Change Witness).**
+    For every non-zero query perturbation there exists a key
+    vector for which the complete score, summed over all
+    dimensions, changes.  The witness is k = Δq, whose score
+    change is ∑ j, Δq_j² > 0.
+
+    The historical name overstates the result.  This is existence
+    over all real keys, not a claim that every key, a typical key,
+    or any key reachable in a trained model shows a change. -/
 theorem contamination_unavoidable {n : ℕ}
     (dq : Vec n) (h : ∃ j, dq j ≠ 0) :
-    ∃ j : Fin n, ∃ kval : ℝ, dq j * kval ≠ 0 := by
+    ∃ k : Vec n, ∑ j, attnContrib dq k j ≠ 0 := by
   obtain ⟨j, hj⟩ := h
-  exact ⟨j, 1, by rwa [mul_one]⟩
+  refine ⟨dq, ne_of_gt ?_⟩
+  exact Finset.sum_pos' (fun i _ => mul_self_nonneg (dq i))
+    ⟨j, Finset.mem_univ j, mul_self_pos.mpr hj⟩
 
-/-- **Theorem (Anti-Aligned Witness).**
-    For any non-zero perturbation at j, setting k_j = -1 gives
-    a negative score change: the perturbation can both increase
-    and decrease the attention score depending on alignment. -/
+/-- **Theorem (Both Signs Occur).**
+    A non-zero perturbation at j raises that dimension's
+    contribution for some key value and lowers it for another. -/
 theorem antialigned_witness {n : ℕ}
     (dq : Vec n) (j : Fin n) (hdq : dq j ≠ 0) :
-    dq j * (-1 : ℝ) ≠ 0 := by
-  rwa [mul_neg_one, neg_ne_zero]
+    (∃ kval : ℝ, 0 < dq j * kval) ∧ (∃ kval : ℝ, dq j * kval < 0) := by
+  have hpos : 0 < dq j * dq j := mul_self_pos.mpr hdq
+  exact ⟨⟨dq j, hpos⟩, ⟨-dq j, by rw [mul_neg]; exact neg_neg_of_pos hpos⟩⟩
+
+/-- **Control (Cancellation).**  Every coordinate contribution
+    changes and the total score does not: Δq = (1, 1), k = (1, -1).
+    Coordinate-level change alone does not imply a score change. -/
+example : ∃ dq k : Vec 2,
+    (∀ j, attnContrib dq k j ≠ 0) ∧ ∑ j, attnContrib dq k j = 0 := by
+  refine ⟨![1, 1], ![1, -1], ?_, ?_⟩
+  · intro j
+    fin_cases j <;> simp [attnContrib]
+  · simp [attnContrib, Fin.sum_univ_two]
+
+/-- **Control (Softmax Shift Invariance).**  Adding one constant to
+    every score leaves each softmax weight unchanged.  A score
+    change alone does not imply an attention-weight change. -/
+example {n : ℕ} (z : Vec n) (c : ℝ) (i : Fin n) :
+    Real.exp (z i + c) / ∑ j, Real.exp (z j + c)
+      = Real.exp (z i) / ∑ j, Real.exp (z j) := by
+  simp only [Real.exp_add, ← Finset.sum_mul]
+  exact mul_div_mul_right _ _ (Real.exp_ne_zero c)
 
 
 -- ════════════════════════════════════════════════════════════
--- §4. CONTAMINATION MAGNITUDE AND ALIGNMENT
+-- §4. COORDINATE MAGNITUDE
 --
--- The absolute contamination at each dimension is exactly
--- |Δq_j| · |k_j| — not an inequality but an equality.
--- The worst case (maximum |Δq_j · k_j| for fixed |k_j|)
--- is achieved at alignment: Δq_j and k_j collinear.
+-- The absolute change at each dimension is exactly
+-- |Δq_j| · |k_j|.  These are per-coordinate identities; they do
+-- not bound or determine the sum over dimensions.
 -- ════════════════════════════════════════════════════════════
 
-/-- **Theorem (Contamination Magnitude).**
-    The absolute value of the contamination at dimension j is
-    exactly the product of the absolute perturbation and absolute
-    key magnitude.  This is not an approximation — it is equality.
-    The pointwise Cauchy-Schwarz "bound" is always tight. -/
+/-- **Theorem (Coordinate Magnitude).**
+    The absolute change at dimension j is exactly the product of
+    the absolute perturbation and the absolute key value. -/
 theorem contamination_magnitude {n : ℕ}
     (dq k : Vec n) (j : Fin n) :
     |dq j * k j| = |dq j| * |k j| :=
   abs_mul (dq j) (k j)
 
 /-- **Theorem (Zero Perturbation, Zero Contamination).**
-    If LoRA does not perturb dimension j (Δq_j = 0), the
-    contamination at j is exactly zero for ALL key vectors.
-    This is the algebraic skeleton of why CDP isolation works:
-    zeroed dimensions carry zero cross-tenant signal. -/
+    If dimension j is not perturbed (Δq_j = 0), its score
+    contribution does not change, for ALL key vectors. -/
 theorem zero_perturbation_zero_contamination {n : ℕ}
     (k : Vec n) (j : Fin n) :
     (0 : ℝ) * k j = 0 :=
   zero_mul (k j)
 
 /-- **Theorem (Contamination Scales with Perturbation).**
-    Doubling the perturbation doubles the contamination.  More
-    generally, contamination is linear in the perturbation
-    magnitude — directly connecting LoRA rank (which scales
-    perturbation norm) to leakage magnitude. -/
+    The change at dimension j is linear in the perturbation at j.
+    No relation to adapter rank is formalized. -/
 theorem contamination_linear {n : ℕ}
     (dq k : Vec n) (α : ℝ) (j : Fin n) :
     (α * dq j) * k j = α * (dq j * k j) := by
@@ -210,43 +225,34 @@ theorem contamination_linear {n : ℕ}
 
 
 -- ════════════════════════════════════════════════════════════
--- §5. MASK ELIMINATION — CDP ON FFN VS ATTENTION
+-- §5. MASKING ONE COORDINATE
 --
--- A gate mask zeroing dimension j eliminates that dimension's
--- contamination exactly.  For FFN layers (element-wise
--- independent), this gives total isolation.  For the attention
--- dot product (which sums ALL dimensions), masking a subset
--- leaves the unmasked contamination flowing through.
+-- A mask that is zero at j removes the j-th contribution; a mask
+-- that is one at j leaves it unchanged.  Masking a subset of the
+-- query says nothing about the coordinates left active.
 -- ════════════════════════════════════════════════════════════
 
-/-- **Theorem (Mask Eliminates Contamination).**
-    Applying a gate mask that zeros dimension j eliminates
-    that dimension's contribution to the attention score.
-    Reuses V1's forward_isolation. -/
+/-- **Theorem (Mask Eliminates a Contribution).**
+    A mask that is zero at dimension j removes that dimension's
+    contribution to the score, for every key vector. -/
 theorem mask_eliminates_contamination {n : ℕ}
-    (dq mask : Vec n) (j : Fin n) (hj : mask j = 0) :
-    attnContrib (dq ⊙ mask) mask j = 0 := by
-  simp only [attnContrib, hmul, hj, mul_zero]
+    (dq k mask : Vec n) (j : Fin n) (hj : mask j = 0) :
+    attnContrib (dq ⊙ mask) k j = 0 := by
+  simp only [attnContrib, hmul, hj, mul_zero, zero_mul]
 
 /-- **Theorem (Unmasked Contamination Persists).**
-    For any dimension j where the mask is 1, the contamination
-    passes through unchanged.  Masking other dimensions does not
-    reduce the signal at j — contamination at unmasked dimensions
-    is impervious to partial masking. -/
+    Where the mask is 1, the j-th contribution is unchanged.
+    Masking other dimensions does not alter it. -/
 theorem unmasked_contamination_persists {n : ℕ}
     (dq k mask : Vec n) (j : Fin n) (hj : mask j = 1) :
     attnContrib (dq ⊙ mask) k j = attnContrib dq k j := by
   simp only [attnContrib, hmul, hj, mul_one]
 
 /-- **Theorem (Residual Contamination Under Partial Mask).**
-    When a mask zeros dimension j, the remaining contamination
-    at every other dimension j' where the mask is 1 persists.
-    Partial masking cannot eliminate cross-tenant signal from
-    the unmasked dimensions.
-
-    This is the structural impossibility: in the attention dot
-    product, you would need to mask ALL dimensions to eliminate
-    contamination, which destroys the computation entirely. -/
+    A mask that is zero at j and one at j' removes the first
+    contribution and preserves the second.  Partial masking acts
+    only on the masked dimensions.  Whether the preserved ones
+    carry another tenant's state depends on what was perturbed. -/
 theorem residual_contamination {n : ℕ}
     (dq k mask : Vec n) (j j' : Fin n)
     (hj : mask j = 0) (hj' : mask j' = 1) :
@@ -258,20 +264,20 @@ theorem residual_contamination {n : ℕ}
 
 
 -- ════════════════════════════════════════════════════════════
--- §6. NON-PARTITIONABILITY OF THE DOT PRODUCT
+-- §6. SUBSETS OF THE DOT PRODUCT
 --
--- For any dimension j, there exist q and k where j's
--- contribution is non-zero.  Therefore no proper subset of
--- dimensions can replace the full sum for all inputs.
--- This is why attention is structurally unpartitionable.
+-- Every dimension can contribute, so a proper subset does not
+-- reproduce the full score for all inputs.  A partition does
+-- confine a masked query to its own coordinates; the cost is that
+-- the masked score is a different, lower-dimensional score.
 -- ════════════════════════════════════════════════════════════
 
 /-- **Theorem (Every Dimension Can Contribute).**
-    For any dimension j, setting q_j = k_j = 1 gives a non-zero
-    contribution at j.  No dimension is universally irrelevant. -/
-theorem every_dimension_contributes {n : ℕ} (_j : Fin n) :
-    (1 : ℝ) * (1 : ℝ) ≠ 0 := by
-  norm_num
+    For any dimension j there are a query and a key whose j-th
+    contribution is non-zero. -/
+theorem every_dimension_contributes {n : ℕ} (j : Fin n) :
+    ∃ q k : Vec n, attnContrib q k j ≠ 0 :=
+  ⟨fun _ => 1, fun _ => 1, by simp [attnContrib]⟩
 
 /-- **Theorem (Zeroing a Dimension Changes the Score).**
     Zeroing dimension j changes that dimension's score
@@ -287,17 +293,14 @@ theorem zeroing_changes_score {n : ℕ}
 
 /-- **Theorem (Gate Mask Partitions Score Contributions).**
     Under a valid partition, dimension j belongs to exactly one
-    regime.  The gate mask of any OTHER regime zeros j's
-    contribution.  Only j's owning regime preserves it.
+    regime.  A query masked to any OTHER regime receives no
+    contribution from j, whatever the key holds there.
 
-    For FFN layers: this is perfect isolation — each regime
-    sees only its own dimensions.
-
-    For the attention dot product: the FULL score still sums
-    over all regimes' dimensions.  Gate-masking one regime's
-    query does not prevent that regime's key perturbation from
-    affecting other regimes' score contributions via the
-    shared key vector. -/
+    The premise is that the mask is applied to the query before the
+    sum.  Once an unmasked score has been summed, a later mask
+    cannot recover separate per-regime scores.  Keys and values that
+    are shared at the ACTIVE coordinates are not separated by this
+    theorem. -/
 theorem partition_score_confinement {n R : ℕ}
     (P : ValidPartition n R) (r s : Fin R) (hrs : r ≠ s)
     (q k : Vec n) (j : Fin n) (hj : j ∈ P.groups r) :
@@ -309,33 +312,23 @@ theorem partition_score_confinement {n R : ℕ}
 
 
 -- ════════════════════════════════════════════════════════════
--- §7. FISHER SENSITIVITY — STRUCTURAL FORM
+-- §7. COORDINATE SENSITIVITY
 --
--- The score change Δq_j · k_j is bilinear in (Δq_j, k_j).
--- The squared sensitivity at dimension j is Δq_j² · k_j² —
--- a separable quadratic form.  The "Fisher coordinate" at j
--- is k_j², and the worst-case perturbation maximizes
--- ∑_j Δq_j² · k_j² subject to ∑_j Δq_j² = ε².
---
--- By Lagrange multipliers (not formalized here), the maximum
--- is ε² · max_j(k_j²), achieved by concentrating the
--- perturbation on the dimension with largest |k_j|.
--- We formalize the structural properties of this quadratic
--- form; the optimization result is stated as a remark.
+-- The squared change at dimension j is Δq_j² · k_j².  The name
+-- "Fisher" is an analogy to this separable quadratic form; no
+-- statistical model or Fisher information matrix is formalized.
+-- The square of the summed score change also has cross terms that
+-- this per-coordinate form does not include.
 -- ════════════════════════════════════════════════════════════
 
-/-- The squared sensitivity of the attention score at dimension j
-    to a perturbation Δq_j, given key value k_j.  This is the
-    j-th diagonal entry of the Fisher-like sensitivity matrix. -/
+/-- The squared sensitivity of dimension j's contribution to a
+    perturbation of q_j, given key value k_j. -/
 def fisherCoord {n : ℕ} (k : Vec n) (j : Fin n) : ℝ :=
   k j * k j
 
 /-- **Theorem (Squared Contamination is Quadratic Form).**
-    The squared score change at dimension j is the product of
-    the squared perturbation and the Fisher coordinate.  This
-    separable structure means each dimension's sensitivity is
-    independent — precisely the structure that CDP exploits
-    for FFN layers. -/
+    The squared change at dimension j is the product of the squared
+    perturbation and the coordinate sensitivity. -/
 theorem squared_contamination_quadratic {n : ℕ}
     (dq k : Vec n) (j : Fin n) :
     (dq j * k j) ^ 2 = dq j ^ 2 * fisherCoord k j := by
@@ -343,8 +336,7 @@ theorem squared_contamination_quadratic {n : ℕ}
   ring
 
 /-- **Theorem (Fisher Coordinate is Non-Negative).**
-    The sensitivity at every dimension is non-negative.
-    This is the pointwise form of the Fisher matrix being PSD. -/
+    The sensitivity at every dimension is non-negative. -/
 theorem fisher_coord_nonneg {n : ℕ}
     (k : Vec n) (j : Fin n) :
     0 ≤ fisherCoord k j := by
@@ -352,12 +344,8 @@ theorem fisher_coord_nonneg {n : ℕ}
   exact mul_self_nonneg (k j)
 
 /-- **Theorem (Fisher Zero Iff Key Zero).**
-    The sensitivity at dimension j is zero if and only if
-    k_j = 0.  A dimension contributes to the Fisher sensitivity
-    precisely when the key vector has non-zero support there.
-    In the attention mechanism, key vectors generically have
-    full support — so the Fisher sensitivity is generically
-    positive at every dimension. -/
+    The sensitivity at dimension j is zero if and only if k_j = 0.
+    How often trained keys are zero is not formalized. -/
 theorem fisher_zero_iff {n : ℕ}
     (k : Vec n) (j : Fin n) :
     fisherCoord k j = 0 ↔ k j = 0 := by
@@ -366,31 +354,24 @@ theorem fisher_zero_iff {n : ℕ}
 
 
 -- ════════════════════════════════════════════════════════════
--- §8. THE COMPLETE STRUCTURAL CHAIN
+-- §8. ONE ACTIVE COORDINATE
 --
--- Connecting all results:
--- 1. LoRA produces ΔW ≠ 0  (definitional)
--- 2. ΔW applied to inputs yields Δq ≠ 0  (generically)
--- 3. Δq ≠ 0 ⟹ ∃ k, contamination ≠ 0  (§3)
--- 4. Contamination magnitude = |Δq_j|·|k_j|  (§4)
--- 5. Gate mask zeros selected j's  (§5)
--- 6. Unmasked j's contamination persists  (§5)
--- 7. Dot product sums all j's — no partition suffices  (§6)
--- 8. Sensitivity is quadratic in perturbation  (§7)
+-- What the module establishes, in order:
+-- 1. Δq ≠ 0 ⟹ ∃ k, the complete score changes  (§3)
+-- 2. The change at j has magnitude |Δq_j| · |k_j|  (§4)
+-- 3. A mask removes the coordinates it zeros and no others  (§5)
+-- 4. A query masked to one regime ignores the others'
+--    coordinates  (§6)
 --
--- Conclusion: non-zero LoRA ⟹ non-zero cross-tenant signal
--- through attention, for almost all inputs.  CDP eliminates
--- this in FFN layers (element-wise, maskable) but cannot
--- eliminate it in attention (sum over all dimensions).
+-- The obligations between these facts and an observable
+-- cross-tenant effect are listed in the module header.
 -- ════════════════════════════════════════════════════════════
 
-/-- **Theorem (Structural Chain — Contamination Persists After Masking).**
-    Given a non-zero perturbation at dimension j' where the mask
-    is active, masking other dimensions does not eliminate the
-    contamination at j'.  This is the formal statement of why
-    partial gating (CDP on FFN) achieves isolation but partial
-    gating of attention does not: the dot product aggregates
-    signal from all unmasked dimensions. -/
+/-- **Theorem (An Active Coordinate Still Changes).**
+    If the mask is one at j', and both the perturbation and the key
+    are non-zero there, the j'-th contribution changes regardless of
+    the mask elsewhere.  This concerns one coordinate; the summed
+    score can still cancel (§3). -/
 theorem structural_chain {n : ℕ}
     (dq k mask : Vec n) (j' : Fin n)
     (hactive : mask j' = 1) (hne : dq j' ≠ 0) (hk : k j' ≠ 0) :

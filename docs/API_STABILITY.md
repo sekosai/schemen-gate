@@ -26,6 +26,29 @@ version. A security correction may reject input that was ambiguous, malformed,
 non-finite, out of bounds, or previously admitted only because of a fail-open
 bug; that tightening is not treated as supported-input breakage.
 
+## Recommended integration surface
+
+The export list is broad because 1.x keeps every published name. A new
+integration needs only a few of them. Choose one row; the rows are independent.
+
+| Your task | Names to use |
+|---|---|
+| Gate an activation | `GateMask` |
+| Verify a signed grant and resolve its Gate | `load_lockbox`, `verify_authority`, `verify_grant_provenance`, `unseal_grant`, `redeem_mask_token`, `fingerprint_from_x509`, `RevocationCheck`, `RevocationPolicy` |
+| Issue a signed grant | `GateKey`, `RegimeCapability`, `HierarchyDef`, `Pkcs12KeyProvider`, `create_lockbox`, `seal_grant`, `save_lockbox` |
+| Admit one exact operation, once | `GateKey`, `OperationTransitionAAD`, `OperationProposalOrigin`, `NATIVE_ROUTE`, `LEARNED_ROUTE`, `issue_operation_gate`, `OperationGateVerifier` |
+
+For a first integration, use the second row. The
+[AI PKI quickstart](../examples/ai_pki_quickstart.py) issues and verifies a grant
+in one process, without saving the lockbox, and shows two denials. PyTorch users
+can apply the resolved mask with `schemen_gate.torch.GateLayer`.
+
+The remaining exports cover Cargo and gated retrieval, capability delegation,
+SPIFFE workloads, vector transport, wire schemas, and error types. Use them when
+a task needs them; the [usage guide](USAGE.md#other-primitives) describes each
+group. This table is guidance and does not narrow the contract above: every name
+in `schemen_gate.__all__` has the same 1.x compatibility commitment.
+
 ## Optional capabilities
 
 The optional `schemen_gate.torch` module exposes `GateLayer` and `apply_mask`

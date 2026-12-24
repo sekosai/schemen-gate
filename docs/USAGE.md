@@ -120,7 +120,9 @@ gated = mask.apply(hidden)
 
 ## Other primitives
 
-The package is broader than `GateMask`:
+The package is broader than `GateMask`. For a new integration, start with the
+[recommended integration surface](API_STABILITY.md#recommended-integration-surface),
+which lists the few names each common task needs. The package's groups are:
 
 - [Capability delegations](../tests/test_capability.py) bind separate
   policy-signing and runtime-result

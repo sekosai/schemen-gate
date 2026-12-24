@@ -76,6 +76,34 @@ explains that the complete 136-file dossier is retained in the original source
 repository and was not copied to the public branch. The public summaries are
 not a substitute for raw receipts when independent GPU reproduction is needed.
 
+### Independent reproduction status
+
+This repository records no reproduction of the Qwen studies by an outside
+group. The Hydra results above are author-run.
+
+| Material | Public today |
+|---|---|
+| Toy implementations, their tests, and sealed results | Yes |
+| Model names and immutable revisions | Yes |
+| Study summaries, denominators, failures, and corrections | Yes |
+| Qwen experiment runners and the serving package they used | No |
+| Raw receipts, frozen protocols, and execution logs | No |
+
+An outside group therefore cannot rerun a Qwen study from this repository
+alone. It would need either the missing runners or its own implementation of
+the published construction. The smallest useful sequence is:
+
+1. The Qwen2.5-0.5B placement and concurrency study, which was the bridge to
+   the 4B work and needs the least hardware.
+2. The 992-case fixed-shape intervention battery on Qwen3-4B. Its outcome is
+   decided per comparison: each intervention must change its own lane, and each
+   other-lane comparison must be bit exact.
+
+A reproduction should state its own source, hardware, attention backend, and
+dtype, keep the own-lane positive controls, and report failed runs. Attention
+backend matters: the original R32 work excluded automatic SDPA after it failed
+the long-decoder exactness gate.
+
 ## Interpret concerns at the correct boundary
 
 | Concern | Correct evaluation |

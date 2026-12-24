@@ -48,6 +48,33 @@ different keys need not be. A raw mask is not an authorization decision;
 governed requests must still be denied before protected access when authority
 is invalid. No rejected request is routed into another tenant's lane.
 
+## Attention score perturbation
+
+[`AttentionLeakage.lean`](../research/cdp/proofs/security/AttentionLeakage.lean)
+proves local algebra about one unnormalized dot-product score. Its historical
+theorem names use "contamination" for a score change, not for one tenant's data
+reaching another.
+
+`contamination_unavoidable` states that every non-zero query perturbation has
+some real key vector for which the complete summed score changes. It is an
+existence result over all real keys. The following steps toward an observable
+cross-tenant effect are not formalized:
+
+- *Cancellation:* for a given key, non-zero coordinate changes can sum to zero.
+- *Reachable keys:* no theorem shows that a trained key projection produces the
+  witness, or how often a score changes on real inputs.
+- *Softmax invariance:* an equal shift of every score leaves the attention
+  weights unchanged.
+- *Propagation:* no theorem follows a score change to a model output.
+- *Exposure:* a perturbation affects another tenant only when routing, batching,
+  caching, or shared training applies it to that tenant's request.
+
+The module checks the cancellation and softmax cases as explicit controls.
+`partition_score_confinement` shows that a query masked to one regime receives
+no contribution from another regime's coordinates, so the module must not be
+cited as proof that attention cannot be separated by regime. The paper's narrower
+statement concerns coordinate subsets inside one dense shared head.
+
 ## Executable evidence
 
 The [transitive axiom audit](../research/cdp/scripts/lean_claim_audit.lean)

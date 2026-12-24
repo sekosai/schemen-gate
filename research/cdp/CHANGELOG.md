@@ -6,6 +6,17 @@ replaced; corrections receive a new artifact and an explicit manifest note.
 
 ## Unreleased
 
+- Corrected `AttentionLeakage.lean`, whose prose claimed that cross-tenant
+  contamination through attention is unavoidable and that attention cannot be
+  partitioned. The theorems establish neither. The module now lists the
+  unproved steps and checks cancellation and softmax shift invariance as
+  controls. The full manuscript already states the narrower claim.
+- Strengthened four statements in that module under their existing names:
+  `contamination_unavoidable` now covers the complete summed score,
+  `mask_eliminates_contamination` holds for every key,
+  `antialigned_witness` proves both signs, and `every_dimension_contributes`
+  refers to the modeled score. The declaration count is unchanged.
+
 - Folded the curated Schemen-gated Transformer regime-lane paper, correction
   history, claim ledger, selected evidence, and executable toy controls into
   the canonical Gate research arm.
