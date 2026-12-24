@@ -62,8 +62,8 @@ app = modal.App(APP_NAME)
 results_volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 gpu_image = modal.Image.debian_slim(python_version="3.12").pip_install(
     "torch==2.13.0",
-    "transformers==5.10.1",
-    "datasets==5.0.1",
+    "transformers==5.25.0",
+    "datasets==5.1.0",
     "numpy==2.4.6",
 )
 

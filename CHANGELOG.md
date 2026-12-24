@@ -8,6 +8,8 @@ All notable changes to Schemen Gate are documented here.
   fix for GHSA-xmj3-9gf7-h52w, and wheel 0.48.0 in every place that pins them.
   Admit mypy 2.x for development and httpx 0.29 for the broker. Update
   `setup-python` to 7.1.0 and `lean-action` to 1.6.2.
+- Move the research environment past GHSA-p9cj-vqc4-6qf6 and
+  GHSA-jhr6-gm9c-rqjv. See the [research changelog](research/cdp/CHANGELOG.md).
 - Refresh `RELEASE_MANIFEST.sha256` after a dependency update changed three
   workflow files without it, which failed `hygiene` and skipped the dependent
   CI jobs. Update the action pins in the release tests for the same change,

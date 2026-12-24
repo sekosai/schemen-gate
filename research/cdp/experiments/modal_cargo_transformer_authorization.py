@@ -51,8 +51,8 @@ image = install_current_schemen(
     modal.Image.debian_slim(python_version="3.12")
     .pip_install(
         "torch==2.13.0",
-        "transformers==5.10.1",
-        "sentence-transformers==5.5.1",
+        "transformers==5.25.0",
+        "sentence-transformers==5.6.0",
         "sentencepiece==0.2.1",
         "numpy==2.4.6",
         "cryptography==50.0.0",

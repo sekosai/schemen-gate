@@ -35,8 +35,8 @@ gpu_image = install_current_schemen(
     modal.Image.debian_slim(python_version="3.12")
     .pip_install(
         "torch==2.13.0",
-        "transformers==5.10.1",
-        "datasets==5.0.1",
+        "transformers==5.25.0",
+        "datasets==5.1.0",
         "accelerate==1.12.0",
         "numpy==2.4.6",
         "sentencepiece==0.2.1",

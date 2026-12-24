@@ -6,6 +6,12 @@ replaced; corrections receive a new artifact and an explicit manifest note.
 
 ## Unreleased
 
+- Refreshed the reproduction pins to Transformers 5.25.0 (was 5.10.1, affected
+  by GHSA-p9cj-vqc4-6qf6) and sentence-transformers 5.6.0 (was 5.5.1, affected by
+  GHSA-jhr6-gm9c-rqjv) in `requirements.txt` and the Modal launchers. Datasets
+  moves to 5.1.0 because 5.0.1 cannot be installed with Transformers 5.25.0.
+  Historical result receipts keep the versions they were made with; no new
+  research run is claimed.
 - Corrected `AttentionLeakage.lean`, whose prose claimed that cross-tenant
   contamination through attention is unavoidable and that attention cannot be
   partitioned. The theorems establish neither. The module now lists the
