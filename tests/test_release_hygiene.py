@@ -348,7 +348,7 @@ def test_release_manifest_rejects_and_identifies_tree_drift(tmp_path: Path, chan
 
 def test_ci_builds_the_pinned_lean_research_bundle() -> None:
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert "leanprover/lean-action@f061402b660e0c34644504b324e830f2991d4865" in workflow
+    assert "leanprover/lean-action@24581d74d674803a25a81b10b059c5c0cdd344c6" in workflow
     assert "lake-package-directory: research/cdp" in workflow
     assert "research/cdp/scripts/release_check.py" in workflow
     assert "./scripts/check_lean_claims.sh" in workflow

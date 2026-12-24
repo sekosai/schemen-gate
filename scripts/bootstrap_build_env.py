@@ -33,8 +33,8 @@ EXPECTED = {
     "packaging": "26.3",
     "pip": "26.2.1",
     "pyproject-hooks": "1.2.0",
-    "setuptools": "84.0.0",
-    "wheel": "0.47.0",
+    "setuptools": "84.2.1",
+    "wheel": "0.48.0",
 }
 EXPECTED_WHEELS = {
     "build-1.6.0-py3-none-any.whl",
@@ -42,8 +42,8 @@ EXPECTED_WHEELS = {
     "packaging-26.3-py3-none-any.whl",
     BOOTSTRAP_PIP_FILENAME,
     "pyproject_hooks-1.2.0-py3-none-any.whl",
-    "setuptools-84.0.0-py3-none-any.whl",
-    "wheel-0.47.0-py3-none-any.whl",
+    "setuptools-84.2.1-py3-none-any.whl",
+    "wheel-0.48.0-py3-none-any.whl",
 }
 
 

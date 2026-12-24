@@ -4,6 +4,10 @@ All notable changes to Schemen Gate are documented here.
 
 ## Unreleased
 
+- Move the hash-locked build toolchain to setuptools 84.2.1, which includes the
+  fix for GHSA-xmj3-9gf7-h52w, and wheel 0.48.0 in every place that pins them.
+  Admit mypy 2.x for development and httpx 0.29 for the broker. Update
+  `setup-python` to 7.1.0 and `lean-action` to 1.6.2.
 - Refresh `RELEASE_MANIFEST.sha256` after a dependency update changed three
   workflow files without it, which failed `hygiene` and skipped the dependent
   CI jobs. Update the action pins in the release tests for the same change,
