@@ -24,8 +24,8 @@ EXPECTED_TOOLS = {
     "packaging": "26.3",
     "pip": "26.2.1",
     "pyproject-hooks": "1.2.0",
-    "setuptools": "84.0.0",
-    "wheel": "0.47.0",
+    "setuptools": "84.2.1",
+    "wheel": "0.48.0",
 }
 
 

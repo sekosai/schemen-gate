@@ -37,7 +37,7 @@ EXPECTED_REQUIRES_DIST = {
     'spiffe>=0.3.0; extra == "spiffe"',
     'psycopg[binary]>=3.1; extra == "rag"',
     'scikit-learn>=1.3; extra == "rag"',
-    'mypy<2,>=1.19; extra == "dev"',
+    'mypy<3,>=1.19; extra == "dev"',
     'pypdf>=6.0; extra == "dev"',
     'pytest>=8.0; extra == "dev"',
     'pytest-cov>=6.0; extra == "dev"',
@@ -356,7 +356,7 @@ def verify_wheel(path: Path, *, commit: str) -> int:
     record_name = f"{DIST_INFO}/RECORD"
     expected_wheel = (
         b"Wheel-Version: 1.0\n"
-        b"Generator: setuptools (84.0.0)\n"
+        b"Generator: setuptools (84.2.1)\n"
         b"Root-Is-Purelib: true\n"
         b"Tag: py3-none-any\n\n"
     )

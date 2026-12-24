@@ -40,6 +40,8 @@ updates:
     directory: /research/cdp/experiments
     schedule:
       interval: weekly
+    # Reproduction pins: security updates only. Zero turns off version updates.
+    open-pull-requests-limit: 0
     groups:
       research-dependencies:
         patterns:

@@ -41,8 +41,8 @@ def test_build_toolchain_is_exactly_versioned_and_hashed() -> None:
         "packaging==26.3",
         "pip==26.2.1",
         "pyproject-hooks==1.2.0",
-        "setuptools==84.0.0",
-        "wheel==0.47.0",
+        "setuptools==84.2.1",
+        "wheel==0.48.0",
     }
     pinned = {line.split(" ", 1)[0] for line in lock.splitlines() if "==" in line}
     assert pinned == expected
@@ -54,7 +54,7 @@ def test_build_toolchain_is_exactly_versioned_and_hashed() -> None:
 
 def test_build_backend_requirements_match_the_lock() -> None:
     project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert 'requires = ["setuptools==84.0.0", "wheel==0.47.0"]' in project
+    assert 'requires = ["setuptools==84.2.1", "wheel==0.48.0"]' in project
     assert "setuptools>=" not in project
     bootstrap = load_script("bootstrap_build_env")
     builder = load_script("build_release")

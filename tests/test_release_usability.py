@@ -191,7 +191,7 @@ def test_active_research_and_modal_dependencies_use_current_exact_pins() -> None
     setup = (ROOT / "research/cdp/scripts/setup.sh").read_text(encoding="utf-8")
     assert '"${GATE_REPO_ROOT}[crypto,lockbox]"' in setup
     assert "torch==2.13.0" in requirements
-    assert "datasets==5.0.1" in requirements
+    assert "datasets==5.1.0" in requirements
     assert "cryptography==50.0.0" in requirements
     assert "modal==1.5.4" in requirements
     assert "torch==2.13.0" in test_requirements
@@ -201,7 +201,7 @@ def test_active_research_and_modal_dependencies_use_current_exact_pins() -> None
         path.read_text(encoding="utf-8") for path in sorted(experiments.glob("modal_*.py"))
     )
     assert set(re.findall(r'"torch==(\d+\.\d+\.\d+)"', launchers)) == {"2.13.0"}
-    assert set(re.findall(r'"datasets==(\d+\.\d+\.\d+)"', launchers)) == {"5.0.1"}
+    assert set(re.findall(r'"datasets==(\d+\.\d+\.\d+)"', launchers)) == {"5.1.0"}
     assert set(re.findall(r'"cryptography==(\d+\.\d+\.\d+)"', launchers)) == {"50.0.0"}
 
 

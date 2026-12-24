@@ -17,7 +17,7 @@ isolated environment. From the service directory in this checkout:
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock -r requirements-gate.lock
-.venv/bin/python -m pip install 'setuptools==84.0.0' 'wheel==0.47.0'
+.venv/bin/python -m pip install 'setuptools==84.2.1' 'wheel==0.48.0'
 .venv/bin/python ../../scripts/stamp_release.py \
   --version 1.0.2 --repository https://github.com/sekosai/schemen-gate \
   --commit "$(git rev-parse HEAD)"
