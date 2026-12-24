@@ -207,7 +207,7 @@ The proofs referenced in the paper live under `proofs/`. Key files:
 | `CapacitySecurity.lean` | Cross-mask additive cancellation |
 | `BiometricSecurity.lean` | Biometric enrollment certificate |
 | `MultiEncoder.lean` | Federation, Procrustes alignment |
-| `AttentionLeakage.lean` | Attention cannot be partitioned |
+| `AttentionLeakage.lean` | Perturbation algebra of one dense attention score, and what coordinate masking does and does not remove |
 
 ## Patent notice
 

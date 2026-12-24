@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import importlib
+import re
+from pathlib import Path
 
 import pytest
 
 import schemen_gate
 from schemen_gate import _LAZY_EXPORTS
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def _eager_public_names() -> set[str]:
@@ -40,3 +44,18 @@ def test_lazy_export_aliases_are_limited_to_the_von_prefix() -> None:
 def test_unknown_attribute_is_an_attribute_error() -> None:
     with pytest.raises(AttributeError, match="no attribute"):
         schemen_gate.definitely_not_exported  # noqa: B018
+
+
+def _recommended_names() -> set[str]:
+    document = (ROOT / "docs" / "API_STABILITY.md").read_text(encoding="utf-8")
+    section = document.split("## Recommended integration surface\n", 1)[1].split("\n## ", 1)[0]
+    rows = [line for line in section.splitlines() if line.startswith("| ") and "`" in line]
+    return {name for row in rows for name in re.findall(r"`([^`]+)`", row)}
+
+
+def test_recommended_surface_is_small_and_fully_supported() -> None:
+    recommended = _recommended_names()
+
+    assert "GateMask" in recommended
+    assert recommended <= set(schemen_gate.__all__)
+    assert len(recommended) <= 25

@@ -4,6 +4,18 @@ All notable changes to Schemen Gate are documented here.
 
 ## Unreleased
 
+- Refresh `RELEASE_MANIFEST.sha256` after a dependency update changed three
+  workflow files without it, which failed `hygiene` and skipped the dependent
+  CI jobs. Update the action pins in the release tests for the same change,
+  after checking each commit against its upstream tag. Document both steps for
+  Dependabot pull requests.
+- Document a small recommended integration surface. All existing exports keep
+  their 1.x compatibility commitment.
+- State that the Qwen studies have no recorded outside reproduction, and list
+  which materials are public.
+- Narrow the claims in `AttentionLeakage.lean` to the algebra it proves. See
+  the [research changelog](research/cdp/CHANGELOG.md).
+
 ## 1.0.4 - Production-ready release candidate
 
 - Fix F3: `OperationGateVerifier.restore` accepts an optional `issued_epoch` and judges

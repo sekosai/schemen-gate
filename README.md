@@ -12,6 +12,10 @@ decision.
 trusted identity → signed grant → authorized Regime → Gate → execution evidence
 ```
 
+The same rule applies at each layer: verified authority fixes which operations,
+data, or activation coordinates are admissible, and a model chooses only among
+those. A model's output can propose an operation; it cannot authorize one.
+
 For technical evaluation, start with the
 [research evidence map](docs/RESEARCH_EVIDENCE.md): executable controls,
 machine-readable experiment results, real-model studies, and their exact claim
@@ -173,6 +177,10 @@ MNIST fixture, not evidence of complete model privacy.
 | Store a provider credential and broker permitted HTTP calls | Optional, separately installed credential broker | [Broker service](services/credential-broker/README.md) |
 | Gate a NumPy or PyTorch activation | Immutable `GateMask` | [First Gate](docs/USAGE.md#first-working-gate), [API reference](docs/USAGE.md#gatemask-reference) |
 | Train with declared private support | Gate placement, frozen shared state, and aligned updates | [Training and model boundaries](docs/TRAINING.md) |
+
+Each task needs only a few names from the package. The
+[recommended integration surface](docs/API_STABILITY.md#recommended-integration-surface)
+lists them.
 
 The core activation operation is deliberately small:
 
